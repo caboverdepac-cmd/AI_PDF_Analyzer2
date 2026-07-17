@@ -6,7 +6,7 @@ import urllib.error
 import re
 from pathlib import Path
 
-DB_PATH = Path(r"C:\AI_PDF_Analyzer\database\coding_knowledge_base.sqlite")
+DB_PATH = Path(__file__).resolve().parent.parent / "database" / "coding_knowledge_base.sqlite"
 
 OLLAMA_EMBED_MODEL = "nomic-embed-text"
 OLLAMA_CHAT_MODEL = "llama3.1:8b"

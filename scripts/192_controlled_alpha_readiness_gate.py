@@ -8,7 +8,7 @@ SCRIPT_LABEL = "Controlled Alpha Readiness Gate 192"
 PHASE = "Alpha Readiness"
 MODE = "READ_ONLY_CONTROLLED_ALPHA_READINESS_GATE"
 
-ROOT = Path(r"C:\AI_PDF_Analyzer")
+ROOT = Path(__file__).resolve().parent.parent
 ANALYTICS_DIR = ROOT / "analytics" / "rc2_production_evaluation"
 BENCHMARK_DIR = ROOT / "analytics" / "benchmark_execution"
 

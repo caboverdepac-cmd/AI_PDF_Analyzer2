@@ -15,7 +15,7 @@ SCRIPT_NAME = "166_rc1_final_package_auditor.py"
 RELEASE_NAME = "AI_PDF_Analyzer RC1"
 MODE = "READ_ONLY_RC1_FINAL_PACKAGE_AUDIT"
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = PROJECT_ROOT / "scripts"
 BENCHMARK_DIR = PROJECT_ROOT / "analytics" / "benchmark_execution"
 

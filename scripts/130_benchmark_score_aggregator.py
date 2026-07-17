@@ -39,7 +39,7 @@ from typing import Any, Dict, List, Optional
 SCRIPT_NUMBER = "130"
 SCRIPT_NAME = "Benchmark Score Aggregator"
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 BENCHMARK_EXECUTION_DIR = PROJECT_ROOT / "analytics" / "benchmark_execution"
 

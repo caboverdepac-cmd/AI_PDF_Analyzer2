@@ -16,7 +16,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent
 CORE_DIR = PROJECT_ROOT / "core"
 DEFAULT_NOTES_FOLDER = PROJECT_ROOT / "input" / "notes"
 

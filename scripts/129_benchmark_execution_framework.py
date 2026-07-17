@@ -37,7 +37,7 @@ from typing import Any, Dict, Iterable, List, Tuple
 SCRIPT_NUMBER = "129"
 SCRIPT_NAME = "Benchmark Execution Framework"
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 TRAINING_DATASET_DIR = PROJECT_ROOT / "analytics" / "training_dataset"
 EXECUTION_OUTPUT_DIR = PROJECT_ROOT / "analytics" / "benchmark_execution"

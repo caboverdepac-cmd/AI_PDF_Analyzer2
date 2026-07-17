@@ -1,7 +1,7 @@
 from pathlib import Path
 import re
 
-TARGET = Path(r"C:\AI_PDF_Analyzer\scripts\101_batch_executive_dashboard_builder.py")
+TARGET = Path(__file__).resolve().parent / "scripts" / "101_batch_executive_dashboard_builder.py"
 BACKUP = TARGET.with_suffix(".py.bak_opportunity_patch")
 
 text = TARGET.read_text(encoding="utf-8")

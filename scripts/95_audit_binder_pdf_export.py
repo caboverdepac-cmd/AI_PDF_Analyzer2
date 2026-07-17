@@ -4,7 +4,7 @@ import sys
 import re
 import textwrap
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 BINDER_DIR = PROJECT_ROOT / "output" / "audit_binders"
 PDF_OUTPUT_DIR = PROJECT_ROOT / "output" / "audit_binders_pdf"

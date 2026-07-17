@@ -62,7 +62,7 @@ class NoteLoader:
 
 if __name__ == "__main__":
 
-    notes_folder = r"C:\AI_PDF_Analyzer\input\notes"
+    notes_folder = str(Path(__file__).resolve().parent.parent / "input" / "notes")
 
     files = NoteLoader.list_note_files(
         notes_folder

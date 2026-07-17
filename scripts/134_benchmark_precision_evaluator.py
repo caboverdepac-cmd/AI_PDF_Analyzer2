@@ -7,7 +7,7 @@ from pathlib import Path
 from statistics import mean
 
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 INPUT_JSON = PROJECT_ROOT / "analytics" / "benchmark_execution" / "benchmark_scored_results_133.json"
 

@@ -13,7 +13,7 @@ SCRIPT_NAME = "167_rc1_release_summary_generator.py"
 RELEASE_NAME = "AI_PDF_Analyzer RC1"
 MODE = "READ_ONLY_RC1_RELEASE_SUMMARY"
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 BENCHMARK_DIR = PROJECT_ROOT / "analytics" / "benchmark_execution"
 
 OUTPUT_JSON = BENCHMARK_DIR / "rc1_release_summary_167.json"

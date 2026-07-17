@@ -8,7 +8,7 @@ SCRIPT_LABEL = "Human Validation Aggregator 188"
 PHASE = "Phase 8 - Continuous Learning"
 MODE = "READ_ONLY_HUMAN_VALIDATION_AGGREGATION"
 
-ROOT = Path(r"C:\AI_PDF_Analyzer")
+ROOT = Path(__file__).resolve().parent.parent
 ANALYTICS_DIR = ROOT / "analytics" / "rc2_production_evaluation"
 
 INPUT_187_JSON = ANALYTICS_DIR / "human_validation_import_results_187.json"

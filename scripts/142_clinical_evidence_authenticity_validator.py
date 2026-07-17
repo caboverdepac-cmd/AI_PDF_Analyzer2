@@ -32,7 +32,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Tuple
 
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 INPUT_PATH = PROJECT_ROOT / "analytics" / "benchmark_execution" / "clinical_discovery_candidates_141.json"
 

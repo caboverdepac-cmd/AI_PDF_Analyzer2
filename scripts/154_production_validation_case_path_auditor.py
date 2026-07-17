@@ -4,7 +4,7 @@ from datetime import datetime
 
 
 SCRIPT_NAME = "154_production_validation_case_path_auditor.py"
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 BENCHMARK_DIR = PROJECT_ROOT / "analytics" / "benchmark_execution"
 
 INPUT_SUITE = BENCHMARK_DIR / "benchmark_regression_suite_136.json"

@@ -3,7 +3,7 @@ import sqlite3
 from pathlib import Path
 from datetime import datetime
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = PROJECT_ROOT / "database" / "coding_knowledge_base.sqlite"
 ICD_INPUT_PATH = PROJECT_ROOT / "input" / "icd10" / "icd10_2026.txt"
 REPORT_DIR = PROJECT_ROOT / "output" / "reports"

@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Set
 
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 ANALYTICS_DIR = PROJECT_ROOT / "analytics" / "benchmark_execution"
 
 INPUT_132 = ANALYTICS_DIR / "benchmark_cases_with_candidates_132.json"

@@ -10,7 +10,7 @@ from typing import Any, Dict, List
 
 
 SCRIPT_NAME = "140_benchmark_gap_source_discovery.py"
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 INPUT_139 = PROJECT_ROOT / "analytics" / "benchmark_execution" / "benchmark_expansion_candidates_139.json"
 

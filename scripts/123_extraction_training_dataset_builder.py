@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 INPUT_JSON = PROJECT_ROOT / "analytics" / "context_validated_extraction_gaps" / "context_validated_gap_summary.json"
 

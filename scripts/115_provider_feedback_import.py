@@ -7,7 +7,7 @@ from datetime import datetime
 from openpyxl import load_workbook
 
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 INPUT_DIR = PROJECT_ROOT / "output" / "provider_feedback"
 OUTPUT_DIR = PROJECT_ROOT / "analytics" / "provider_feedback"
 

@@ -8,9 +8,7 @@ SEARCH_TERMS = [
     "straightforward"
 ]
 
-ROOT = Path(
-    r"C:\AI_PDF_Analyzer\output\extracted_text\clean_pages"
-)
+ROOT = Path(__file__).resolve().parent.parent / "output" / "extracted_text" / "clean_pages"
 
 for txt_file in sorted(ROOT.glob("*.txt")):
 

@@ -3,7 +3,7 @@ from datetime import datetime
 import html
 
 
-ROOT = Path(r"C:\AI_PDF_Analyzer")
+ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "output"
 
 REPORT_INDEX_DIR = OUTPUT / "report_index"

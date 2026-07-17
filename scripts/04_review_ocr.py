@@ -1,10 +1,11 @@
+from pathlib import Path
 import os
 import glob
 import re
 import pandas as pd
 
 
-PROJECT_DIR = r"C:\AI_PDF_Analyzer"
+PROJECT_DIR = str(Path(__file__).resolve().parent.parent)
 OCR_TEXT_DIR = os.path.join(PROJECT_DIR, "output", "extracted_text", "ocr")
 REPORT_DIR = os.path.join(PROJECT_DIR, "output", "reports")
 

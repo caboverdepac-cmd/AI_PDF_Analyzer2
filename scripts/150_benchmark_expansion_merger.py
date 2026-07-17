@@ -12,7 +12,7 @@ SCRIPT_ID = "150"
 SCRIPT_NAME = "Benchmark Expansion Merger"
 SCRIPT_FILENAME = "150_benchmark_expansion_merger.py"
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 BENCHMARK_EXECUTION_DIR = PROJECT_ROOT / "analytics" / "benchmark_execution"
 
 STAGING_INPUT = BENCHMARK_EXECUTION_DIR / "benchmark_expansion_staging_package_148.json"

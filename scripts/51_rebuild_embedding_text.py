@@ -1,10 +1,11 @@
+from pathlib import Path
 import os
 import sqlite3
 import shutil
 from datetime import datetime
 
-DB_PATH = r"C:\AI_PDF_Analyzer\database\coding_knowledge_base.sqlite"
-BACKUP_DIR = r"C:\AI_PDF_Analyzer\database\backups"
+DB_PATH = str(Path(__file__).resolve().parent.parent / "database" / "coding_knowledge_base.sqlite")
+BACKUP_DIR = str(Path(__file__).resolve().parent.parent / "database" / "backups")
 
 IMPORTANT_FIELDS = [
     "pdf_base",

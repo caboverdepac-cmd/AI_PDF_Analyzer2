@@ -3,7 +3,7 @@ import subprocess
 import sys
 from datetime import datetime
 
-ROOT = Path(r"C:\AI_PDF_Analyzer")
+ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_DIR = ROOT / "output"
 PDF_DIR = OUTPUT_DIR / "pdf_reports"
 

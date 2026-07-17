@@ -4,7 +4,7 @@ import sys
 import json
 import re
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 OUTPUT_DIR = PROJECT_ROOT / "output"
 BINDER_DIR = OUTPUT_DIR / "audit_binders"
 

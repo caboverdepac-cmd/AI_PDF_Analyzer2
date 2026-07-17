@@ -1,6 +1,6 @@
 from pathlib import Path
 
-SCRIPTS = Path(r"C:\AI_PDF_Analyzer\scripts")
+SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 
 SEARCH_TERMS = [
     "em.pdf",

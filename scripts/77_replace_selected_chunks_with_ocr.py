@@ -5,7 +5,7 @@ from pathlib import Path
 from datetime import datetime
 
 
-PROJECT_DIR = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_DIR = Path(__file__).resolve().parent.parent
 
 DB_PATH = PROJECT_DIR / "database" / "coding_knowledge_base.sqlite"
 BACKUP_DIR = PROJECT_DIR / "database" / "backups"

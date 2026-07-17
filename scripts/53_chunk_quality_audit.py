@@ -4,8 +4,8 @@ import re
 from pathlib import Path
 from datetime import datetime
 
-DB_PATH = Path(r"C:\AI_PDF_Analyzer\database\coding_knowledge_base.sqlite")
-REPORT_DIR = Path(r"C:\AI_PDF_Analyzer\output\reports")
+DB_PATH = Path(__file__).resolve().parent.parent / "database" / "coding_knowledge_base.sqlite"
+REPORT_DIR = Path(__file__).resolve().parent.parent / "output" / "reports"
 REPORT_DIR.mkdir(parents=True, exist_ok=True)
 
 TIMESTAMP = datetime.now().strftime("%Y%m%d_%H%M%S")

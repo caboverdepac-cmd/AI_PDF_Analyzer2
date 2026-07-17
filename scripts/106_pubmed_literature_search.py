@@ -8,7 +8,7 @@ from pathlib import Path
 import xml.etree.ElementTree as ET
 
 
-BASE_DIR = Path(r"C:\AI_PDF_Analyzer")
+BASE_DIR = Path(__file__).resolve().parent.parent
 OUTPUT_DIR = BASE_DIR / "output" / "pubmed_literature"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 

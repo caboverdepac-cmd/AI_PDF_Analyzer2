@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT_NAME = "182_training_candidate_generator.py"
 SCRIPT_NUMBER = 182
 MODE = "READ_ONLY_PHASE_8_TRAINING_CANDIDATE_GENERATION"

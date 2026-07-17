@@ -3,7 +3,7 @@ import json
 import re
 from collections import Counter
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 JSON_PATH = PROJECT_ROOT / "analytics" / "training_dataset" / "rebuilt_training_examples.json"
 TXT_PATH = PROJECT_ROOT / "analytics" / "training_dataset" / "rebuilt_training_examples.txt"
@@ -16,7 +16,7 @@ import json
 import re
 from collections import Counter
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 JSON_PATH = PROJECT_ROOT / "analytics" / "training_dataset" / "rebuilt_training_examples.json"
 TXT_PATH = PROJECT_ROOT / "analytics" / "training_dataset" / "rebuilt_training_examples.txt"
@@ -849,7 +849,7 @@ import json
 import re
 from collections import Counter
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 JSON_PATH = PROJECT_ROOT / "analytics" / "training_dataset" / "rebuilt_training_examples.json"
 TXT_PATH = PROJECT_ROOT / "analytics" / "training_dataset" / "rebuilt_training_examples.txt"
@@ -1275,7 +1275,7 @@ import json
 import re
 from collections import Counter
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 JSON_PATH = PROJECT_ROOT / "analytics" / "training_dataset" / "rebuilt_training_examples.json"
 TXT_PATH = PROJECT_ROOT / "analytics" / "training_dataset" / "rebuilt_training_examples.txt"

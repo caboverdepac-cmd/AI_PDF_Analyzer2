@@ -8,7 +8,7 @@ import fitz
 import pdfplumber
 
 
-PROJECT_DIR = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_DIR = Path(__file__).resolve().parent.parent
 PDF_DIR = PROJECT_DIR / "pdfs"
 DB_PATH = PROJECT_DIR / "database" / "coding_knowledge_base.sqlite"
 

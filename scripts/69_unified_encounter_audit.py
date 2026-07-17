@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 from datetime import datetime
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = PROJECT_ROOT / "scripts"
 INPUT_NOTE = PROJECT_ROOT / "input" / "notes" / "test_note_001.txt"
 OUTPUT_DIR = PROJECT_ROOT / "output" / "unified_encounter_audits"

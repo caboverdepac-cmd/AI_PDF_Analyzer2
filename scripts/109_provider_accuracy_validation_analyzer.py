@@ -42,7 +42,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 BATCH_RUNS_DIR = PROJECT_ROOT / "output" / "batch_audit_runs"
 MANIFESTS_DIR = PROJECT_ROOT / "output" / "manifests"

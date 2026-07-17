@@ -12,7 +12,7 @@ SCRIPT_ID = "152"
 SCRIPT_NAME = "Post-Merge Regression Rerun Harness"
 SCRIPT_FILENAME = "152_post_merge_regression_rerun_harness.py"
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = PROJECT_ROOT / "scripts"
 BENCHMARK_EXECUTION_DIR = PROJECT_ROOT / "analytics" / "benchmark_execution"
 

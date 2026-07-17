@@ -5,7 +5,7 @@ from datetime import datetime
 from pathlib import Path
 
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 BENCHMARK_DIR = PROJECT_ROOT / "analytics" / "benchmark_execution"
 
 INPUT_JSON = BENCHMARK_DIR / "benchmark_expansion_cases_146.json"

@@ -5,7 +5,7 @@ from pathlib import Path
 from datetime import datetime
 
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 PYTHON_EXE = PROJECT_ROOT / "pythonProject" / ".venv" / "Scripts" / "python.exe"
 
 PROVIDER_SUMMARY_DIR = PROJECT_ROOT / "output" / "provider_action_summaries"

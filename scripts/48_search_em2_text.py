@@ -1,8 +1,6 @@
 from pathlib import Path
 
-ROOT = Path(
-    r"C:\AI_PDF_Analyzer\output\extracted_text\clean_pages"
-)
+ROOT = Path(__file__).resolve().parent.parent / "output" / "extracted_text" / "clean_pages"
 
 SEARCH_TERMS = [
     "prescription",

@@ -5,7 +5,7 @@ import urllib.request
 import urllib.error
 from pathlib import Path
 
-DB_PATH = Path(r"C:\AI_PDF_Analyzer\database\coding_knowledge_base.sqlite")
+DB_PATH = Path(__file__).resolve().parent.parent / "database" / "coding_knowledge_base.sqlite"
 OLLAMA_MODEL = "nomic-embed-text"
 OLLAMA_EMBED_URL = "http://localhost:11434/api/embeddings"
 

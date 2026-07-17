@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT_NAME = "178_human_review_csv_importer.py"
 SCRIPT_NUMBER = 178
 MODE = "CONTROLLED_RC2_HUMAN_REVIEW_CSV_IMPORT"

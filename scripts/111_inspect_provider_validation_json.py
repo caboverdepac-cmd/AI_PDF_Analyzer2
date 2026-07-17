@@ -2,7 +2,7 @@ from pathlib import Path
 import json
 
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 INPUT_FILE = PROJECT_ROOT / "analytics" / "provider_accuracy_validation.json"
 OUTPUT_FILE = PROJECT_ROOT / "analytics" / "provider_accuracy_validation_structure.txt"
 

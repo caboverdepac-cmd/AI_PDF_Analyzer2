@@ -9,7 +9,7 @@ SCRIPT_LABEL = "Human Validation CSV Importer 187"
 PHASE = "Phase 8 - Continuous Learning"
 MODE = "READ_ONLY_HUMAN_VALIDATION_CSV_IMPORT"
 
-ROOT = Path(r"C:\AI_PDF_Analyzer")
+ROOT = Path(__file__).resolve().parent.parent
 ANALYTICS_DIR = ROOT / "analytics" / "rc2_production_evaluation"
 
 INPUT_CSV = ANALYTICS_DIR / "human_validation_staging_186.csv"

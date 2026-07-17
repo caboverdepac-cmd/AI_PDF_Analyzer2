@@ -1,3 +1,4 @@
+from pathlib import Path
 import os
 import sqlite3
 import json
@@ -5,8 +6,8 @@ import requests
 import shutil
 from datetime import datetime
 
-DB_PATH = r"C:\AI_PDF_Analyzer\database\coding_knowledge_base.sqlite"
-BACKUP_DIR = r"C:\AI_PDF_Analyzer\database\backups"
+DB_PATH = str(Path(__file__).resolve().parent.parent / "database" / "coding_knowledge_base.sqlite")
+BACKUP_DIR = str(Path(__file__).resolve().parent.parent / "database" / "backups")
 
 OLLAMA_URL = "http://localhost:11434/api/embeddings"
 EMBEDDING_MODEL = "nomic-embed-text"

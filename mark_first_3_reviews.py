@@ -1,7 +1,7 @@
 import csv
 from pathlib import Path
 
-csv_path = Path(r"C:\AI_PDF_Analyzer\analytics\rc2_production_evaluation\human_review_packets_177.csv")
+csv_path = Path(__file__).resolve().parent / "analytics" / "rc2_production_evaluation" / "human_review_packets_177.csv"
 backup_path = csv_path.with_suffix(".before_test_reviews_backup.csv")
 
 backup_path.write_text(csv_path.read_text(encoding="utf-8-sig"), encoding="utf-8-sig")

@@ -3,7 +3,7 @@ import csv
 from pathlib import Path
 from datetime import datetime
 
-OUTPUT_DIR = Path(r"C:\AI_PDF_Analyzer\output\reports")
+OUTPUT_DIR = Path(__file__).resolve().parent.parent / "output" / "reports"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 

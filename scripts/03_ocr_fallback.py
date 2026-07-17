@@ -1,3 +1,4 @@
+from pathlib import Path
 import os
 import glob
 import csv
@@ -9,7 +10,7 @@ import pytesseract
 from PIL import Image
 
 
-PROJECT_DIR = r"C:\AI_PDF_Analyzer"
+PROJECT_DIR = str(Path(__file__).resolve().parent.parent)
 PDF_DIR = os.path.join(PROJECT_DIR, "pdfs")
 REPORT_DIR = os.path.join(PROJECT_DIR, "output", "reports")
 OCR_TEXT_DIR = os.path.join(PROJECT_DIR, "output", "extracted_text", "ocr")

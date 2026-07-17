@@ -1,7 +1,7 @@
 from pathlib import Path
 import json
 
-MANIFEST_PATH = Path(r"C:\AI_PDF_Analyzer\output\encounter_splitter\Set_1_split_manifest_20260610_163019.json")
+MANIFEST_PATH = Path(__file__).resolve().parent.parent / "output" / "encounter_splitter" / "Set_1_split_manifest_20260610_163019.json"
 
 def load_json(path: Path):
     with path.open("r", encoding="utf-8") as f:

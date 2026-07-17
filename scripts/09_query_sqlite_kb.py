@@ -1,8 +1,9 @@
+from pathlib import Path
 import os
 import sqlite3
 
 
-PROJECT_DIR = r"C:\AI_PDF_Analyzer"
+PROJECT_DIR = str(Path(__file__).resolve().parent.parent)
 DB_PATH = os.path.join(PROJECT_DIR, "database", "coding_knowledge_base.sqlite")
 
 

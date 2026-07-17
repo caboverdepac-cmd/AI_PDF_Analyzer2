@@ -25,7 +25,7 @@ SCRIPT_NAME = "165_rc1_freeze_manifest_builder.py"
 RELEASE_NAME = "AI_PDF_Analyzer RC1"
 MODE = "READ_ONLY_RC1_FREEZE_DOCUMENTATION"
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = PROJECT_ROOT / "scripts"
 BENCHMARK_DIR = PROJECT_ROOT / "analytics" / "benchmark_execution"
 

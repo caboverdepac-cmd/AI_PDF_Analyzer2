@@ -2,7 +2,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent
 
 VALIDATION_SCRIPT = PROJECT_ROOT / "106_provider_accuracy_validation.py"
 SCORECARD_SCRIPT = PROJECT_ROOT / "107_provider_accuracy_scorecard.py"

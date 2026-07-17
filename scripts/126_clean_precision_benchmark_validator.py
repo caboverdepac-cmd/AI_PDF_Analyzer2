@@ -4,7 +4,7 @@ from datetime import datetime
 from collections import Counter, defaultdict
 
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 INPUT_JSON = PROJECT_ROOT / "analytics" / "training_dataset" / "clean_precision_training_examples.json"
 

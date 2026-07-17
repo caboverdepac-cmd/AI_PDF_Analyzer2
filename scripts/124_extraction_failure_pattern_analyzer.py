@@ -5,7 +5,7 @@ from datetime import datetime
 from pathlib import Path
 
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 SEARCH_DIRS = [
     PROJECT_ROOT / "analytics",

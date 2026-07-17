@@ -15,7 +15,7 @@ except ImportError:
     sys.exit(1)
 
 
-ROOT = Path(r"C:\AI_PDF_Analyzer")
+ROOT = Path(__file__).resolve().parent.parent
 
 INPUT_NOTES = ROOT / "input" / "notes"
 OUTPUT = ROOT / "output"

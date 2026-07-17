@@ -3,7 +3,7 @@ import html
 from pathlib import Path
 from datetime import datetime
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent
 
 VALIDATION_DIR = PROJECT_ROOT / "provider_accuracy_validation"
 REVIEW_DIR = PROJECT_ROOT / "provider_review_decisions"

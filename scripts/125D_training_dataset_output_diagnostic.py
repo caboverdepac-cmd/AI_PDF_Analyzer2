@@ -2,7 +2,7 @@ from pathlib import Path
 from datetime import datetime
 import json
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 TRAINING_DIR = PROJECT_ROOT / "analytics" / "training_dataset"
 SCRIPTS_DIR = PROJECT_ROOT / "scripts"
@@ -18,7 +18,7 @@ LIKELY_INPUT_FILES = [
 from datetime import datetime
 import json
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 TRAINING_DIR = PROJECT_ROOT / "analytics" / "training_dataset"
 SCRIPTS_DIR = PROJECT_ROOT / "scripts"
@@ -237,7 +237,7 @@ def main() -> None:
 from datetime import datetime
 import json
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 TRAINING_DIR = PROJECT_ROOT / "analytics" / "training_dataset"
 SCRIPTS_DIR = PROJECT_ROOT / "scripts"
@@ -674,7 +674,7 @@ def main() -> None:
 from datetime import datetime
 import json
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 TRAINING_DIR = PROJECT_ROOT / "analytics" / "training_dataset"
 SCRIPTS_DIR = PROJECT_ROOT / "scripts"

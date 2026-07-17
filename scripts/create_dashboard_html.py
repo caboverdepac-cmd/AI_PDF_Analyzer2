@@ -3,7 +3,7 @@ import html
 from pathlib import Path
 
 RUN_ID = "5_5_2026_A_20260603_020944"
-ROOT = Path(r"C:\AI_PDF_Analyzer")
+ROOT = Path(__file__).resolve().parent.parent
 DASH_DIR = ROOT / "output" / "batch_dashboards" / RUN_ID
 JSON_PATH = DASH_DIR / "batch_executive_dashboard.json"
 HTML_PATH = DASH_DIR / "batch_executive_dashboard.html"

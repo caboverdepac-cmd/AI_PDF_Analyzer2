@@ -1,3 +1,4 @@
+from pathlib import Path
 import os
 import re
 import csv
@@ -8,7 +9,7 @@ import fitz
 import pdfplumber
 
 
-PROJECT_DIR = r"C:\AI_PDF_Analyzer"
+PROJECT_DIR = str(Path(__file__).resolve().parent.parent)
 PDF_DIR = os.path.join(PROJECT_DIR, "pdfs")
 OUTPUT_DIR = os.path.join(PROJECT_DIR, "output")
 REPORT_DIR = os.path.join(OUTPUT_DIR, "reports")

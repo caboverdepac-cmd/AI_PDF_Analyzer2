@@ -8,7 +8,7 @@ SCRIPT_LABEL = "Training Staging Readiness Gate 189"
 PHASE = "Phase 8 - Continuous Learning"
 MODE = "READ_ONLY_TRAINING_STAGING_READINESS_GATE"
 
-ROOT = Path(r"C:\AI_PDF_Analyzer")
+ROOT = Path(__file__).resolve().parent.parent
 ANALYTICS_DIR = ROOT / "analytics" / "rc2_production_evaluation"
 
 INPUT_188_JSON = ANALYTICS_DIR / "human_validation_aggregation_188.json"

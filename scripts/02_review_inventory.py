@@ -1,7 +1,8 @@
+from pathlib import Path
 import pandas as pd
 import glob
 
-files = glob.glob(r"C:\AI_PDF_Analyzer\output\reports\*_page_inventory_*.csv")
+files = glob.glob(str(Path(__file__).resolve().parent.parent / "output" / "reports" / "*_page_inventory_*.csv"))
 latest = max(files, key=lambda x: x)
 
 df = pd.read_csv(latest)

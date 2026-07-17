@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Tuple
 
 
 SCRIPT_NAME = "139_benchmark_expansion_candidate_selector.py"
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 EXPANSION_PLAN_PATH = PROJECT_ROOT / "analytics" / "benchmark_execution" / "benchmark_expansion_plan_138.json"
 

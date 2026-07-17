@@ -3,8 +3,8 @@ import csv
 from pathlib import Path
 from datetime import datetime
 
-INPUT_DIR = Path(r"C:\AI_PDF_Analyzer\input\notes")
-OUTPUT_DIR = Path(r"C:\AI_PDF_Analyzer\output\batch_audits")
+INPUT_DIR = Path(__file__).resolve().parent.parent / "input" / "notes"
+OUTPUT_DIR = Path(__file__).resolve().parent.parent / "output" / "batch_audits"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 OFFICE_OUTPATIENT_MDM_MAP = {

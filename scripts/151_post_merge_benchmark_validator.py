@@ -11,7 +11,7 @@ SCRIPT_ID = "151"
 SCRIPT_NAME = "Post-Merge Benchmark Validator"
 SCRIPT_FILENAME = "151_post_merge_benchmark_validator.py"
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 BENCHMARK_EXECUTION_DIR = PROJECT_ROOT / "analytics" / "benchmark_execution"
 
 CURRENT_BENCHMARK_FILE = BENCHMARK_EXECUTION_DIR / "benchmark_regression_suite_136.json"

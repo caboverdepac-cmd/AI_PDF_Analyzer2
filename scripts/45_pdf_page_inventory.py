@@ -1,7 +1,7 @@
 from pathlib import Path
 
-PDF_DIR = Path(r"C:\AI_PDF_Analyzer\pdfs")
-CLEAN_DIR = Path(r"C:\AI_PDF_Analyzer\output\extracted_text\clean_pages")
+PDF_DIR = Path(__file__).resolve().parent.parent / "pdfs"
+CLEAN_DIR = Path(__file__).resolve().parent.parent / "output" / "extracted_text" / "clean_pages"
 
 print("\nPDF FILES")
 print("=" * 100)

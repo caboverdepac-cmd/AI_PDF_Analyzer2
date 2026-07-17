@@ -14,7 +14,7 @@ SCRIPT_NAME = "168_rc1_archive_preparation_validator.py"
 RELEASE_NAME = "AI_PDF_Analyzer RC1"
 MODE = "READ_ONLY_RC1_ARCHIVE_PREPARATION_VALIDATION"
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 BENCHMARK_DIR = PROJECT_ROOT / "analytics" / "benchmark_execution"
 
 OUTPUT_JSON = BENCHMARK_DIR / "rc1_archive_validation_168.json"

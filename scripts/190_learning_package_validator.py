@@ -8,7 +8,7 @@ SCRIPT_LABEL = "Learning Package Validator 190"
 PHASE = "Phase 8 - Continuous Learning"
 MODE = "READ_ONLY_LEARNING_PACKAGE_VALIDATION"
 
-ROOT = Path(r"C:\AI_PDF_Analyzer")
+ROOT = Path(__file__).resolve().parent.parent
 ANALYTICS_DIR = ROOT / "analytics" / "rc2_production_evaluation"
 
 INPUT_181_JSON = ANALYTICS_DIR / "continuous_learning_candidates_181.json"

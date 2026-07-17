@@ -1,3 +1,4 @@
+from pathlib import Path
 import os
 import glob
 import re
@@ -5,7 +6,7 @@ import csv
 from datetime import datetime
 
 
-PROJECT_DIR = r"C:\AI_PDF_Analyzer"
+PROJECT_DIR = str(Path(__file__).resolve().parent.parent)
 CLEAN_TEXT_DIR = os.path.join(PROJECT_DIR, "output", "extracted_text", "clean_pages")
 PARSED_RULES_DIR = os.path.join(PROJECT_DIR, "output", "parsed_rules")
 REPORT_DIR = os.path.join(PROJECT_DIR, "output", "reports")

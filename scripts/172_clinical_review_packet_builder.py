@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT_NAME = "172_clinical_review_packet_builder.py"
 SCRIPT_NUMBER = 172
 MODE = "READ_ONLY_RC2_CLINICAL_REVIEW_PACKET_BUILDING_WITH_REVIEWABILITY_GATE"

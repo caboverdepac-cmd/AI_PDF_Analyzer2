@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional
 
 
 SCRIPT_NAME = "164_benchmark_release_validator.py"
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = PROJECT_ROOT / "scripts"
 BENCHMARK_DIR = PROJECT_ROOT / "analytics" / "benchmark_execution"
 

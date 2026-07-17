@@ -3,7 +3,7 @@ from collections import Counter
 from pathlib import Path
 from datetime import datetime
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 BATCH_ROOT = PROJECT_ROOT / "output" / "batch_unified_audits"
 OUTPUT_DIR = PROJECT_ROOT / "output" / "provider_analytics"
 

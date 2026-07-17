@@ -7,7 +7,7 @@ import pytesseract
 from PIL import Image
 
 
-PROJECT_DIR = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_DIR = Path(__file__).resolve().parent.parent
 PDF_PATH = PROJECT_DIR / "pdfs" / "em2.pdf"
 
 TESSERACT_EXE = PROJECT_DIR / "tools" / "tesseract" / "tesseract.exe"
@@ -43,7 +43,7 @@ def verify_tesseract():
         raise FileNotFoundError(
             f"Tesseract was not found here:\n{TESSERACT_EXE}\n\n"
             "Expected project-local OCR path:\n"
-            r"C:\AI_PDF_Analyzer\tools\tesseract\tesseract.exe"
+            str(Path(__file__).resolve().parent.parent / "tools" / "tesseract" / "tesseract.exe")
         )
 
     pytesseract.pytesseract.tesseract_cmd = str(TESSERACT_EXE)

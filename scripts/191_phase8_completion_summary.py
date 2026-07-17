@@ -8,7 +8,7 @@ SCRIPT_LABEL = "Phase 8 Completion Summary 191"
 PHASE = "Phase 8 - Continuous Learning"
 MODE = "READ_ONLY_PHASE8_COMPLETION_SUMMARY"
 
-ROOT = Path(r"C:\AI_PDF_Analyzer")
+ROOT = Path(__file__).resolve().parent.parent
 ANALYTICS_DIR = ROOT / "analytics" / "rc2_production_evaluation"
 
 INPUTS = {

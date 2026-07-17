@@ -5,7 +5,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List
 
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 SCRIPT_NAME = "179_rc2_final_workflow_validation_summary.py"
 SCRIPT_NUMBER = 179
 MODE = "READ_ONLY_RC2_FINAL_WORKFLOW_VALIDATION_SUMMARY"

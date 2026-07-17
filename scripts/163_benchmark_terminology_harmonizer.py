@@ -7,7 +7,7 @@ from typing import Any, Dict, List
 
 
 SCRIPT_NAME = "163_benchmark_terminology_harmonizer.py"
-PROJECT_ROOT = Path(r"C:\AI_PDF_Analyzer")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 BENCHMARK_DIR = PROJECT_ROOT / "analytics" / "benchmark_execution"
 
 INPUT_INVENTORY_JSON = BENCHMARK_DIR / "benchmark_reporting_inventory_162.json"

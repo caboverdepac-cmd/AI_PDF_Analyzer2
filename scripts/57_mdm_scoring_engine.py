@@ -2,7 +2,7 @@ import re
 from pathlib import Path
 from datetime import datetime
 
-REPORT_DIR = Path(r"C:\AI_PDF_Analyzer\output\reports")
+REPORT_DIR = Path(__file__).resolve().parent.parent / "output" / "reports"
 REPORT_DIR.mkdir(parents=True, exist_ok=True)
 
 PROBLEM_PATTERNS = {

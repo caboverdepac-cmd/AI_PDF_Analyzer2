@@ -1,7 +1,7 @@
 import csv
 from pathlib import Path
 
-csv_path = Path(r"C:\AI_PDF_Analyzer\analytics\rc2_production_evaluation\human_review_packets_177.csv")
+csv_path = Path(__file__).resolve().parent / "analytics" / "rc2_production_evaluation" / "human_review_packets_177.csv"
 
 with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
     reader = csv.DictReader(f)
