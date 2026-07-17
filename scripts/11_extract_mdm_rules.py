@@ -1,0 +1,160 @@
+import os
+import glob
+import re
+import csv
+from datetime import datetime
+
+
+PROJECT_DIR = r"C:\AI_PDF_Analyzer"
+CLEAN_TEXT_DIR = os.path.join(PROJECT_DIR, "output", "extracted_text", "clean_pages")
+PARSED_RULES_DIR = os.path.join(PROJECT_DIR, "output", "parsed_rules")
+REPORT_DIR = os.path.join(PROJECT_DIR, "output", "reports")
+
+os.makedirs(PARSED_RULES_DIR, exist_ok=True)
+os.makedirs(REPORT_DIR, exist_ok=True)
+
+CPT_PATTERN = re.compile(r"\b\d{5}\b")
+
+MDM_TERMS = [
+    "medical decision making",
+    "mdm",
+    "straightforward",
+    "low",
+    "moderate",
+    "high",
+    "number and complexity",
+    "amount and/or complexity",
+    "risk of complications",
+    "management option",
+    "problem",
+    "data",
+    "risk",
+]
+
+
+def extract_pdf_and_page(filename):
+    match = re.match(r"(.+)_page_(\d+)_clean\.txt$", filename)
+    if not match:
+        return None, None
+
+    return match.group(1), int(match.group(2))
+
+
+def split_sentences(text):
+    text = text.replace("\n", " ")
+    text = re.sub(r"\s+", " ", text).strip()
+    parts = re.split(r"(?<=[.!?])\s+", text)
+    return [p.strip() for p in parts if p.strip()]
+
+
+def is_mdm_sentence(sentence):
+    lower = sentence.lower()
+    return any(term in lower for term in MDM_TERMS)
+
+
+def classify_mdm_rule(sentence):
+    lower = sentence.lower()
+
+    if "straightforward" in lower or "low" in lower or "moderate" in lower or "high" in lower:
+        return "mdm_level"
+
+    if "number and complexity" in lower or "problem" in lower:
+        return "problems_addressed"
+
+    if "amount and/or complexity" in lower or "data" in lower:
+        return "data_reviewed"
+
+    if "risk" in lower or "complications" in lower:
+        return "risk"
+
+    if "selecting a management option" in lower or "management option" in lower:
+        return "management_option"
+
+    if "medical decision making" in lower or "mdm" in lower:
+        return "general_mdm_guideline"
+
+    return "mdm_related"
+
+
+def get_nearby_context(sentences, index, window=1):
+    start = max(0, index - window)
+    end = min(len(sentences), index + window + 1)
+    return " ".join(sentences[start:end])
+
+
+def main():
+    files = sorted(glob.glob(os.path.join(CLEAN_TEXT_DIR, "*_clean.txt")))
+
+    if not files:
+        print(f"No clean text files found in {CLEAN_TEXT_DIR}")
+        return
+
+    rows = []
+
+    for path in files:
+        filename = os.path.basename(path)
+        pdf_base, page_number = extract_pdf_and_page(filename)
+
+        if pdf_base is None:
+            print(f"Skipping unrecognized file name: {filename}")
+            continue
+
+        with open(path, "r", encoding="utf-8", errors="ignore") as f:
+            text = f.read()
+
+        sentences = split_sentences(text)
+
+        for i, sentence in enumerate(sentences):
+            if not is_mdm_sentence(sentence):
+                continue
+
+            context = get_nearby_context(sentences, i, window=1)
+            cpt_codes = sorted(set(CPT_PATTERN.findall(context)))
+
+            rows.append({
+                "pdf_base": pdf_base,
+                "page_number": page_number,
+                "rule_type": classify_mdm_rule(sentence),
+                "rule_text": sentence,
+                "context": context,
+                "cpt_codes": ", ".join(cpt_codes),
+                "source_file": path,
+            })
+
+    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    output_path = os.path.join(PARSED_RULES_DIR, f"mdm_rules_{timestamp}.csv")
+    report_path = os.path.join(REPORT_DIR, f"mdm_rules_report_{timestamp}.csv")
+
+    fieldnames = [
+        "pdf_base",
+        "page_number",
+        "rule_type",
+        "rule_text",
+        "context",
+        "cpt_codes",
+        "source_file",
+    ]
+
+    with open(output_path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    with open(report_path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        writer.writerows(rows)
+
+    print(f"Saved MDM rules: {output_path}")
+    print(f"Saved report:    {report_path}")
+    print()
+    print(f"Total MDM rules found: {len(rows)}")
+
+    for row in rows[:25]:
+        print()
+        print(f"Page {row['page_number']} | {row['rule_type']}")
+        print(f"  {row['rule_text']}")
+
+
+if __name__ == "__main__":
+    main()

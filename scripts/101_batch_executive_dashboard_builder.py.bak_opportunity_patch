@@ -1,0 +1,1332 @@
+#!/usr/bin/env python3
+"""
+101_batch_executive_dashboard_builder.py
+
+Builds a batch-level executive dashboard from a completed batch audit run.
+
+Input:
+  output\\batch_audit_runs\\<run_id>\\batch_audit_manifest.json
+
+Outputs:
+  output\\batch_dashboards\\<run_id>\\batch_executive_dashboard.json
+  output\\batch_dashboards\\<run_id>\\batch_executive_dashboard.txt
+  output\\batch_dashboards\\<run_id>\\batch_executive_dashboard.html
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import re
+import sys
+from collections import Counter
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+BATCH_RUNS_DIR = PROJECT_ROOT / "output" / "batch_audit_runs"
+BATCH_DASHBOARDS_DIR = PROJECT_ROOT / "output" / "batch_dashboards"
+
+EM_CODES = ["99212", "99213", "99214", "99215"]
+RISK_LEVELS = ["Low", "Low-Moderate", "Moderate", "High"]
+
+
+def now_stamp() -> str:
+    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
+
+def safe_read_json(path: Path) -> Optional[Dict[str, Any]]:
+    try:
+        if path.exists():
+            return json.loads(path.read_text(encoding="utf-8", errors="ignore"))
+    except Exception:
+        return None
+    return None
+
+
+def safe_read_text(path: Path) -> str:
+    try:
+        if path.exists():
+            return path.read_text(encoding="utf-8", errors="ignore")
+    except Exception:
+        return ""
+    return ""
+
+
+def normalize_path(value: Any) -> Optional[Path]:
+    if not value:
+        return None
+
+    text = str(value).strip().strip('"')
+    if not text:
+        return None
+
+    p = Path(text)
+    if p.is_absolute():
+        return p
+
+    return PROJECT_ROOT / p
+
+
+def path_to_file_uri(path_text: str) -> str:
+    try:
+        return Path(path_text).resolve().as_uri()
+    except Exception:
+        return "#"
+
+
+def find_manifest_from_arg(arg: Optional[str]) -> Path:
+    if arg:
+        p = Path(arg)
+
+        if p.is_file():
+            return p
+
+        candidate = BATCH_RUNS_DIR / arg / "batch_audit_manifest.json"
+        if candidate.exists():
+            return candidate
+
+        candidate = PROJECT_ROOT / arg
+        if candidate.exists() and candidate.is_file():
+            return candidate
+
+        candidate = PROJECT_ROOT / "output" / "batch_audit_runs" / arg / "batch_audit_manifest.json"
+        if candidate.exists():
+            return candidate
+
+        raise FileNotFoundError(f"Could not find batch manifest from argument: {arg}")
+
+    manifests = sorted(
+        BATCH_RUNS_DIR.glob("*/batch_audit_manifest.json"),
+        key=lambda x: x.stat().st_mtime,
+        reverse=True,
+    )
+
+    if not manifests:
+        raise FileNotFoundError("No batch_audit_manifest.json files found in output\\batch_audit_runs")
+
+    return manifests[0]
+
+
+def flatten_dict_values(obj: Any) -> List[Any]:
+    values: List[Any] = []
+
+    if isinstance(obj, dict):
+        for v in obj.values():
+            values.extend(flatten_dict_values(v))
+    elif isinstance(obj, list):
+        for item in obj:
+            values.extend(flatten_dict_values(item))
+    else:
+        values.append(obj)
+
+    return values
+
+
+def extract_encounter_records(manifest: Dict[str, Any]) -> List[Dict[str, Any]]:
+    possible_keys = [
+        "encounters",
+        "encounter_results",
+        "results",
+        "processed_encounters",
+        "audit_results",
+        "items",
+    ]
+
+    for key in possible_keys:
+        value = manifest.get(key)
+        if isinstance(value, list):
+            return [item for item in value if isinstance(item, dict)]
+
+    for value in manifest.values():
+        if isinstance(value, list) and value and all(isinstance(x, dict) for x in value):
+            return value
+
+    return []
+
+
+def is_excluded_record(record: Dict[str, Any]) -> bool:
+    if record.get("excluded_from_audit") is True:
+        return True
+
+    if record.get("exclude_from_provider_summary") is True:
+        return True
+
+    quality = str(record.get("encounter_quality") or "").strip().lower()
+    if quality in {"demographic_only", "empty", "non_billable", "excluded"}:
+        return True
+
+    return False
+
+
+def build_excluded_record(record: Dict[str, Any]) -> Dict[str, Any]:
+    reason = (
+        record.get("exclusion_reason")
+        or record.get("encounter_quality")
+        or "excluded_from_audit"
+    )
+
+    return {
+        "encounter_id": str(record.get("encounter_id") or record.get("note_id") or "unknown_encounter"),
+        "note_id": str(record.get("note_id") or ""),
+        "patient_name": str(record.get("patient_name") or record.get("patient") or ""),
+        "dob": record.get("dob"),
+        "dos": record.get("dos"),
+        "account_number": record.get("account_number"),
+        "exclusion_reason": str(reason),
+        "encounter_quality": record.get("encounter_quality"),
+    }
+
+
+def recursive_find_paths(obj: Any) -> List[Path]:
+    paths: List[Path] = []
+
+    for value in flatten_dict_values(obj):
+        if not isinstance(value, str):
+            continue
+
+        text = value.strip()
+        if not text:
+            continue
+
+        if any(part in text.lower() for part in ["output\\", "output/", ".json", ".txt", ".pdf", ".html"]):
+            p = normalize_path(text)
+            if p:
+                paths.append(p)
+
+    unique: List[Path] = []
+    seen = set()
+
+    for p in paths:
+        key = str(p).lower()
+        if key not in seen:
+            seen.add(key)
+            unique.append(p)
+
+    return unique
+
+
+def find_related_files(record: Dict[str, Any], run_dir: Path) -> Dict[str, List[str]]:
+    all_paths = recursive_find_paths(record)
+
+    note_id = (
+        str(record.get("note_id") or record.get("encounter_id") or record.get("id") or record.get("base_name") or "")
+        .strip()
+    )
+
+    if note_id:
+        for folder in [
+            PROJECT_ROOT / "output" / "defense_packets",
+            PROJECT_ROOT / "output" / "defense_packets_pdf",
+            PROJECT_ROOT / "output" / "audit_binders",
+            PROJECT_ROOT / "output" / "audit_binders_pdf",
+            PROJECT_ROOT / "output" / "executive_summaries",
+            PROJECT_ROOT / "output" / "encounter_justifications",
+            PROJECT_ROOT / "output" / "modifier_25",
+            PROJECT_ROOT / "output" / "documentation_improvements",
+        ]:
+            if folder.exists():
+                all_paths.extend(folder.glob(f"{note_id}*"))
+
+    categorized: Dict[str, List[str]] = {
+        "defense_packet_pdfs": [],
+        "audit_binder_pdfs": [],
+        "executive_summary_jsons": [],
+        "all_related_files": [],
+    }
+
+    for p in all_paths:
+        lower = str(p).lower()
+
+        if p.exists():
+            categorized["all_related_files"].append(str(p))
+
+        if p.suffix.lower() == ".pdf" and "defense" in lower:
+            categorized["defense_packet_pdfs"].append(str(p))
+        elif p.suffix.lower() == ".pdf" and "binder" in lower:
+            categorized["audit_binder_pdfs"].append(str(p))
+        elif p.suffix.lower() == ".json" and "executive" in lower:
+            categorized["executive_summary_jsons"].append(str(p))
+
+    for key in categorized:
+        categorized[key] = sorted(set(categorized[key]))
+
+    return categorized
+
+
+def extract_first_code(pattern: str, text: str) -> Optional[str]:
+    m = re.search(pattern, text, flags=re.IGNORECASE | re.DOTALL)
+    return m.group(1) if m else None
+
+
+def extract_codes(pattern: str, text: str) -> List[str]:
+    return sorted(set(re.findall(pattern, text, flags=re.IGNORECASE)))
+
+
+def get_status(record: Dict[str, Any], text_blob: str) -> str:
+    raw = str(
+        record.get("status")
+        or record.get("result")
+        or record.get("pipeline_status")
+        or record.get("audit_status")
+        or ""
+    ).strip()
+
+    combined = f"{raw}\n{text_blob}".lower()
+
+    if "failed" in combined or "error" in combined or "traceback" in combined:
+        return "FAILED"
+
+    if "pass" in combined or "completed" in combined or "success" in combined:
+        return "PASSED"
+
+    return "UNKNOWN"
+
+
+def get_em_code(record: Dict[str, Any], text_blob: str) -> Optional[str]:
+    for key in [
+        "recommended_em",
+        "recommended_e_m",
+        "recommended_em_cpt",
+        "recommended_cpt",
+        "em_code",
+        "em_cpt",
+    ]:
+        value = str(record.get(key) or "").strip()
+        if value in EM_CODES:
+            return value
+
+    patterns = [
+        r"Recommended\s+E/?M(?:\s+CPT)?:\s*(9921[2-5])",
+        r"Recommended\s+Coding\s+Summary.*?(9921[2-5])",
+        r"\b(9921[2-5])\b",
+    ]
+
+    for pattern in patterns:
+        code = extract_first_code(pattern, text_blob)
+        if code in EM_CODES:
+            return code
+
+    return None
+
+
+def get_modifier_25_status(record: Dict[str, Any], text_blob: str) -> str:
+    raw = str(
+        record.get("modifier_25")
+        or record.get("modifier_25_status")
+        or record.get("modifier25")
+        or ""
+    ).strip()
+
+    combined = f"{raw}\n{text_blob}".lower()
+
+    if "modifier 25" not in combined and "modifier_25" not in combined and "modifier25" not in combined:
+        return "UNKNOWN"
+
+    if "unsupported" in combined or "not supported" in combined:
+        return "UNSUPPORTED"
+
+    if "supported" in combined:
+        return "SUPPORTED"
+
+    return "UNKNOWN"
+
+
+def get_documentation_score(record: Dict[str, Any], text_blob: str) -> Optional[float]:
+    for key in [
+        "documentation_score",
+        "doc_score",
+        "documentation_quality_score",
+        "score",
+    ]:
+        value = record.get(key)
+        if isinstance(value, (int, float)):
+            return float(value)
+        if isinstance(value, str):
+            try:
+                return float(value.strip().replace("%", ""))
+            except Exception:
+                pass
+
+    patterns = [
+        r"Documentation\s+Score:\s*([0-9]+(?:\.[0-9]+)?)",
+        r"Documentation\s+Quality\s+Score:\s*([0-9]+(?:\.[0-9]+)?)",
+        r"Doc(?:umentation)?\s+Score\s*=\s*([0-9]+(?:\.[0-9]+)?)",
+    ]
+
+    for pattern in patterns:
+        score = extract_first_code(pattern, text_blob)
+        if score is not None:
+            try:
+                return float(score)
+            except Exception:
+                pass
+
+    return None
+
+
+def classify_risk(record: Dict[str, Any], text_blob: str, status: str, doc_score: Optional[float], modifier_25: str) -> str:
+    raw = str(
+        record.get("audit_risk")
+        or record.get("risk")
+        or record.get("risk_level")
+        or ""
+    ).strip()
+
+    for level in RISK_LEVELS:
+        if raw.lower() == level.lower():
+            return level
+
+    combined = f"{raw}\n{text_blob}".lower()
+
+    if "high risk" in combined or "risk: high" in combined:
+        return "High"
+
+    if "moderate risk" in combined or "risk: moderate" in combined:
+        return "Moderate"
+
+    if "low-moderate" in combined or "low moderate" in combined:
+        return "Low-Moderate"
+
+    if "low risk" in combined or "risk: low" in combined:
+        return "Low"
+
+    if status == "FAILED":
+        return "High"
+
+    if modifier_25 == "UNSUPPORTED":
+        return "Moderate"
+
+    if doc_score is not None:
+        if doc_score < 60:
+            return "High"
+        if doc_score < 75:
+            return "Moderate"
+        if doc_score < 85:
+            return "Low-Moderate"
+        return "Low"
+
+    return "Low"
+
+
+def looks_like_system_or_json_line(line: str) -> bool:
+    stripped = line.strip()
+
+    if not stripped:
+        return True
+
+    if stripped in {"{", "}", "[", "]", "},", "],"}:
+        return True
+
+    if re.match(r'^"?[A-Za-z0-9_ -]+"?\s*:\s*', stripped):
+        return True
+
+    bad_fragments = [
+        "stderr",
+        "stdout",
+        "returncode",
+        "success",
+        "outputs",
+        "summary_result",
+        "command",
+        "python.exe",
+        "scripts\\",
+        "scripts/",
+        "output\\",
+        "output/",
+        "batch_audit_manifest",
+        "batch_executive_dashboard",
+        "run_logs",
+        "created_at",
+        "project_root",
+        "source_manifest",
+    ]
+
+    lower = stripped.lower()
+    return any(fragment in lower for fragment in bad_fragments)
+
+
+def extract_opportunities(text_blob: str) -> List[str]:
+    opportunities: List[str] = []
+    lines = [line.strip(" -\t") for line in text_blob.splitlines() if line.strip()]
+
+    capture = False
+
+    for line in lines:
+        clean = re.sub(r"\s+", " ", line).strip()
+        lower = clean.lower()
+
+        if looks_like_system_or_json_line(clean):
+            continue
+
+        if any(phrase in lower for phrase in [
+            "documentation opportunities",
+            "documentation improvement",
+            "improvement opportunities",
+            "opportunities",
+        ]):
+            capture = True
+            continue
+
+        if capture:
+            if re.match(r"^[A-Z][A-Za-z ]{2,}:$", clean):
+                break
+
+            if len(clean) >= 8:
+                opportunities.append(clean)
+
+        if any(phrase in lower for phrase in [
+            "document severity",
+            "document duration",
+            "document laterality",
+            "clarify medical necessity",
+            "support modifier 25",
+            "separate procedure documentation",
+            "include response to treatment",
+            "include failed conservative therapy",
+            "document response to treatment",
+            "document conservative therapy",
+            "document medical necessity",
+        ]):
+            opportunities.append(clean)
+
+    cleaned: List[str] = []
+    seen = set()
+
+    for item in opportunities:
+        item = re.sub(r"\s+", " ", item).strip()
+        if not item or len(item) > 240:
+            continue
+
+        if looks_like_system_or_json_line(item):
+            continue
+
+        key = item.lower()
+        if key not in seen:
+            seen.add(key)
+            cleaned.append(item)
+
+    return cleaned[:10]
+
+
+def build_text_blob(record: Dict[str, Any], related: Dict[str, List[str]]) -> str:
+    chunks: List[str] = []
+
+    for path_text in related.get("all_related_files", []):
+        p = Path(path_text)
+        lower = str(p).lower()
+
+        if p.suffix.lower() not in [".txt", ".json", ".csv"]:
+            continue
+
+        if any(skip in lower for skip in [
+            "batch_audit_manifest",
+            "batch_executive_dashboard",
+            "run_logs",
+        ]):
+            continue
+
+        text = safe_read_text(p)
+        if text:
+            chunks.append(text)
+
+    for key in [
+        "documentation_opportunities",
+        "documentation_improvements",
+        "improvement_opportunities",
+        "recommendations",
+    ]:
+        value = record.get(key)
+        if isinstance(value, list):
+            chunks.extend(str(v) for v in value)
+        elif isinstance(value, str):
+            chunks.append(value)
+
+    return "\n\n".join(chunks)
+
+
+def analyze_encounter(record: Dict[str, Any], run_dir: Path) -> Dict[str, Any]:
+    related = find_related_files(record, run_dir)
+    text_blob = build_text_blob(record, related)
+
+    status = get_status(record, text_blob)
+    em_code = get_em_code(record, text_blob)
+    modifier_25 = get_modifier_25_status(record, text_blob)
+    documentation_score = get_documentation_score(record, text_blob)
+    risk = classify_risk(record, text_blob, status, documentation_score, modifier_25)
+
+    code_blob = text_blob + "\n" + json.dumps(record, indent=2, default=str)
+
+    cpt_codes = extract_codes(
+        r"\b(?:99[0-9]{3}|31[0-9]{3}|30[0-9]{3}|69[0-9]{3}|42[0-9]{3}|92[0-9]{3}|96[0-9]{3})\b",
+        code_blob,
+    )
+    icd_codes = extract_codes(r"\b[A-TV-Z][0-9][0-9A-Z](?:\.[0-9A-Z]{1,4})?\b", code_blob)
+
+    encounter_id = str(
+        record.get("encounter_id")
+        or record.get("note_id")
+        or record.get("id")
+        or record.get("base_name")
+        or record.get("file")
+        or "unknown_encounter"
+    )
+
+    patient_name = str(
+        record.get("patient_name")
+        or record.get("patient")
+        or record.get("name")
+        or ""
+    ).strip()
+
+    return {
+        "encounter_id": encounter_id,
+        "patient_name": patient_name,
+        "status": status,
+        "recommended_em": em_code,
+        "modifier_25_status": modifier_25,
+        "cpt_codes": cpt_codes,
+        "icd_codes": icd_codes,
+        "documentation_score": documentation_score,
+        "audit_risk": risk,
+        "documentation_opportunities": extract_opportunities(text_blob),
+        "paths": {
+            "defense_packet_pdfs": related["defense_packet_pdfs"],
+            "audit_binder_pdfs": related["audit_binder_pdfs"],
+            "executive_summary_jsons": related["executive_summary_jsons"],
+        },
+    }
+
+
+def build_dashboard(manifest_path: Path) -> Dict[str, Any]:
+    manifest = safe_read_json(manifest_path)
+
+    if manifest is None:
+        raise ValueError(f"Could not read manifest JSON: {manifest_path}")
+
+    run_dir = manifest_path.parent
+    run_id = run_dir.name
+
+    records = extract_encounter_records(manifest)
+
+    excluded_records = [record for record in records if is_excluded_record(record)]
+    included_records = [record for record in records if not is_excluded_record(record)]
+
+    excluded_encounters = [build_excluded_record(record) for record in excluded_records]
+    analyzed = [analyze_encounter(record, run_dir) for record in included_records]
+
+    status_counter = Counter(item["status"] for item in analyzed)
+    em_counter = Counter(item["recommended_em"] for item in analyzed if item["recommended_em"])
+    risk_counter = Counter(item["audit_risk"] for item in analyzed)
+    cpt_counter = Counter()
+    icd_counter = Counter()
+    opportunity_counter = Counter()
+
+    scores: List[float] = []
+
+    for item in analyzed:
+        cpt_counter.update(item["cpt_codes"])
+        icd_counter.update(item["icd_codes"])
+
+        if item["documentation_score"] is not None:
+            scores.append(float(item["documentation_score"]))
+
+        for opportunity in item["documentation_opportunities"]:
+            opportunity_counter[opportunity] += 1
+
+    modifier_supported = sum(1 for item in analyzed if item["modifier_25_status"] == "SUPPORTED")
+    modifier_unsupported = sum(1 for item in analyzed if item["modifier_25_status"] == "UNSUPPORTED")
+
+    risk_weight = {"High": 4, "Moderate": 3, "Low-Moderate": 2, "Low": 1}
+
+    highest_risk = sorted(
+        analyzed,
+        key=lambda x: (
+            risk_weight.get(x["audit_risk"], 0),
+            -(x["documentation_score"] or 0),
+        ),
+        reverse=True,
+    )
+
+    dashboard = {
+        "dashboard_type": "batch_executive_dashboard",
+        "created_at": now_stamp(),
+        "project_root": str(PROJECT_ROOT),
+        "batch_run_id": run_id,
+        "source_manifest": str(manifest_path),
+        "guardrail": {
+            "pubmed_allowed_for": [
+                "clinical evidence support",
+                "medical necessity support",
+                "documentation coaching",
+            ],
+            "pubmed_must_not_determine": [
+                "CPT coding",
+                "ICD coding",
+                "E/M level selection",
+                "Modifier 25 decisions",
+                "billing decisions",
+            ],
+        },
+        "summary_metrics": {
+            "total_encounters_in_batch": len(records),
+            "encounters_reviewed": len(analyzed),
+            "excluded_encounters": len(excluded_encounters),
+            "passed": status_counter.get("PASSED", 0),
+            "failed": status_counter.get("FAILED", 0),
+            "unknown_status": status_counter.get("UNKNOWN", 0),
+            "modifier_25_supported_count": modifier_supported,
+            "modifier_25_unsupported_count": modifier_unsupported,
+            "documentation_score_average": round(sum(scores) / len(scores), 2) if scores else None,
+        },
+        "em_distribution": {code: em_counter.get(code, 0) for code in EM_CODES},
+        "audit_risk_distribution": {level: risk_counter.get(level, 0) for level in RISK_LEVELS},
+        "cpt_frequency_table": dict(cpt_counter.most_common()),
+        "icd_frequency_table": dict(icd_counter.most_common()),
+        "top_documentation_opportunities": [
+            {"opportunity": item, "count": count}
+            for item, count in opportunity_counter.most_common(15)
+        ],
+        "highest_risk_encounters": [
+            {
+                "encounter_id": item["encounter_id"],
+                "patient_name": item["patient_name"],
+                "audit_risk": item["audit_risk"],
+                "documentation_score": item["documentation_score"],
+                "modifier_25_status": item["modifier_25_status"],
+                "recommended_em": item["recommended_em"],
+                "paths": item["paths"],
+            }
+            for item in highest_risk
+            if item["audit_risk"] in ["High", "Moderate"]
+        ][:10],
+        "excluded_encounters": excluded_encounters,
+        "encounters": analyzed,
+    }
+
+    return dashboard
+
+
+def write_dashboard_json(dashboard: Dict[str, Any], output_dir: Path) -> Path:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    output_path = output_dir / "batch_executive_dashboard.json"
+    output_path.write_text(json.dumps(dashboard, indent=2), encoding="utf-8")
+    return output_path
+
+
+def format_table(counter_dict: Dict[str, int], max_rows: int = 30) -> str:
+    if not counter_dict:
+        return "None found\n"
+
+    width = max([len(str(k)) for k in counter_dict.keys()] + [8])
+    lines = []
+
+    for key, value in list(counter_dict.items())[:max_rows]:
+        lines.append(f"{str(key):<{width}}  {value}")
+
+    return "\n".join(lines) + "\n"
+
+
+def write_dashboard_txt(dashboard: Dict[str, Any], output_dir: Path) -> Path:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    output_path = output_dir / "batch_executive_dashboard.txt"
+
+    summary = dashboard["summary_metrics"]
+
+    lines: List[str] = []
+
+    lines.append("Batch Executive Dashboard")
+    lines.append("=" * 100)
+    lines.append(f"Created:         {dashboard['created_at']}")
+    lines.append(f"Batch Run ID:    {dashboard['batch_run_id']}")
+    lines.append(f"Source Manifest: {dashboard['source_manifest']}")
+    lines.append("")
+
+    lines.append("Guardrail")
+    lines.append("-" * 100)
+    lines.append("PubMed literature may support clinical evidence, medical necessity, and documentation coaching.")
+    lines.append("PubMed literature must NOT determine CPT coding, ICD coding, E/M level selection,")
+    lines.append("Modifier 25 decisions, or billing decisions.")
+    lines.append("")
+
+    lines.append("Summary Metrics")
+    lines.append("-" * 100)
+    lines.append(f"Total Encounters in Batch:        {summary['total_encounters_in_batch']}")
+    lines.append(f"Encounters Reviewed:              {summary['encounters_reviewed']}")
+    lines.append(f"Excluded Encounters:              {summary['excluded_encounters']}")
+    lines.append(f"Passed:                           {summary['passed']}")
+    lines.append(f"Failed:                           {summary['failed']}")
+    lines.append(f"Unknown Status:                   {summary['unknown_status']}")
+    lines.append(f"Modifier 25 Supported Count:      {summary['modifier_25_supported_count']}")
+    lines.append(f"Modifier 25 Unsupported Count:    {summary['modifier_25_unsupported_count']}")
+    lines.append(f"Documentation Score Average:      {summary['documentation_score_average']}")
+    lines.append("")
+
+    excluded = dashboard.get("excluded_encounters", [])
+    if excluded:
+        lines.append("Excluded Encounters")
+        lines.append("-" * 100)
+        for item in excluded:
+            lines.append(
+                f"{item.get('encounter_id')} | "
+                f"{item.get('patient_name')} | "
+                f"Reason: {item.get('exclusion_reason')}"
+            )
+        lines.append("")
+
+    lines.append("E/M Distribution")
+    lines.append("-" * 100)
+    lines.append(format_table(dashboard["em_distribution"]))
+
+    lines.append("Audit Risk Distribution")
+    lines.append("-" * 100)
+    lines.append(format_table(dashboard["audit_risk_distribution"]))
+
+    lines.append("CPT Frequency Table")
+    lines.append("-" * 100)
+    lines.append(format_table(dashboard["cpt_frequency_table"], max_rows=50))
+
+    lines.append("ICD Frequency Table")
+    lines.append("-" * 100)
+    lines.append(format_table(dashboard["icd_frequency_table"], max_rows=50))
+
+    lines.append("Top Documentation Opportunities")
+    lines.append("-" * 100)
+    opportunities = dashboard["top_documentation_opportunities"]
+    if opportunities:
+        for item in opportunities:
+            lines.append(f"{item['count']:>3}  {item['opportunity']}")
+    else:
+        lines.append("None found")
+    lines.append("")
+
+    lines.append("Highest-Risk Encounters")
+    lines.append("-" * 100)
+    high_risk = dashboard["highest_risk_encounters"]
+    if high_risk:
+        for item in high_risk:
+            lines.append(f"Encounter:        {item['encounter_id']}")
+            if item.get("patient_name"):
+                lines.append(f"Patient:          {item['patient_name']}")
+            lines.append(f"Risk:             {item['audit_risk']}")
+            lines.append(f"Documentation:    {item['documentation_score']}")
+            lines.append(f"Recommended E/M:  {item['recommended_em']}")
+            lines.append(f"Modifier 25:      {item['modifier_25_status']}")
+
+            paths = item.get("paths", {})
+            for label, key in [
+                ("Defense Packet PDFs", "defense_packet_pdfs"),
+                ("Audit Binder PDFs", "audit_binder_pdfs"),
+                ("Executive Summary JSONs", "executive_summary_jsons"),
+            ]:
+                values = paths.get(key, [])
+                if values:
+                    lines.append(f"{label}:")
+                    for value in values:
+                        lines.append(f"  - {value}")
+            lines.append("")
+    else:
+        lines.append("No high or moderate risk encounters found.")
+        lines.append("")
+
+    lines.append("Encounter Output Links / Paths")
+    lines.append("-" * 100)
+    for item in dashboard["encounters"]:
+        lines.append(f"Encounter: {item['encounter_id']}")
+        if item.get("patient_name"):
+            lines.append(f"Patient:   {item['patient_name']}")
+
+        paths = item.get("paths", {})
+        for label, key in [
+            ("Defense Packet PDFs", "defense_packet_pdfs"),
+            ("Audit Binder PDFs", "audit_binder_pdfs"),
+            ("Executive Summary JSONs", "executive_summary_jsons"),
+        ]:
+            values = paths.get(key, [])
+            if values:
+                lines.append(f"{label}:")
+                for value in values:
+                    lines.append(f"  - {value}")
+
+        lines.append("")
+
+    output_path.write_text("\n".join(lines), encoding="utf-8")
+    return output_path
+
+
+def html_escape(value: Any) -> str:
+    if value is None:
+        return ""
+    return html.escape(str(value))
+
+
+def render_metric_card(label: str, value: Any) -> str:
+    return f"""
+    <div class="card">
+      <div class="card-label">{html_escape(label)}</div>
+      <div class="card-value">{html_escape(value)}</div>
+    </div>
+    """
+
+
+def render_bar_rows(data: Dict[str, int]) -> str:
+    if not data:
+        return "<p class='muted'>None found</p>"
+
+    max_value = max(data.values()) if data else 1
+    if max_value <= 0:
+        max_value = 1
+
+    rows = []
+    for label, value in data.items():
+        percent = int((value / max_value) * 100) if max_value else 0
+        rows.append(
+            f"""
+            <div class="bar-row">
+              <div class="bar-label">{html_escape(label)}</div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width:{percent}%"></div>
+              </div>
+              <div class="bar-value">{html_escape(value)}</div>
+            </div>
+            """
+        )
+
+    return "\n".join(rows)
+
+
+def render_frequency_table(data: Dict[str, int], max_rows: int = 25) -> str:
+    if not data:
+        return "<p class='muted'>None found</p>"
+
+    rows = []
+    for key, value in list(data.items())[:max_rows]:
+        rows.append(
+            f"<tr><td>{html_escape(key)}</td><td>{html_escape(value)}</td></tr>"
+        )
+
+    return f"""
+    <table>
+      <thead>
+        <tr><th>Code / Item</th><th>Count</th></tr>
+      </thead>
+      <tbody>
+        {''.join(rows)}
+      </tbody>
+    </table>
+    """
+
+
+def render_file_links(values: List[str]) -> str:
+    if not values:
+        return "<span class='muted'>None</span>"
+
+    links = []
+    for value in values:
+        uri = path_to_file_uri(value)
+        label = Path(value).name
+        links.append(f"<li><a href='{html_escape(uri)}'>{html_escape(label)}</a></li>")
+
+    return "<ul class='file-list'>" + "".join(links) + "</ul>"
+
+
+def render_encounter_rows(encounters: List[Dict[str, Any]]) -> str:
+    if not encounters:
+        return "<tr><td colspan='8'>No encounters found.</td></tr>"
+
+    rows = []
+    for item in encounters:
+        paths = item.get("paths", {})
+        defense = render_file_links(paths.get("defense_packet_pdfs", []))
+        binders = render_file_links(paths.get("audit_binder_pdfs", []))
+
+        rows.append(
+            f"""
+            <tr>
+              <td>{html_escape(item.get('encounter_id'))}</td>
+              <td>{html_escape(item.get('patient_name'))}</td>
+              <td><span class="pill status-{html_escape(item.get('status')).lower()}">{html_escape(item.get('status'))}</span></td>
+              <td>{html_escape(item.get('recommended_em'))}</td>
+              <td>{html_escape(item.get('modifier_25_status'))}</td>
+              <td>{html_escape(item.get('documentation_score'))}</td>
+              <td>{html_escape(item.get('audit_risk'))}</td>
+              <td>
+                <strong>Defense:</strong>{defense}
+                <strong>Binder:</strong>{binders}
+              </td>
+            </tr>
+            """
+        )
+
+    return "\n".join(rows)
+
+
+def write_dashboard_html(dashboard: Dict[str, Any], output_dir: Path) -> Path:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    output_path = output_dir / "batch_executive_dashboard.html"
+
+    summary = dashboard["summary_metrics"]
+    opportunities = dashboard.get("top_documentation_opportunities", [])
+    high_risk = dashboard.get("highest_risk_encounters", [])
+    excluded = dashboard.get("excluded_encounters", [])
+
+    opportunity_rows = ""
+    if opportunities:
+        for item in opportunities:
+            opportunity_rows += (
+                f"<tr><td>{html_escape(item.get('opportunity'))}</td>"
+                f"<td>{html_escape(item.get('count'))}</td></tr>"
+            )
+    else:
+        opportunity_rows = "<tr><td colspan='2'>None found</td></tr>"
+
+    high_risk_rows = ""
+    if high_risk:
+        for item in high_risk:
+            paths = item.get("paths", {})
+            high_risk_rows += f"""
+            <tr>
+              <td>{html_escape(item.get('encounter_id'))}</td>
+              <td>{html_escape(item.get('patient_name'))}</td>
+              <td>{html_escape(item.get('audit_risk'))}</td>
+              <td>{html_escape(item.get('documentation_score'))}</td>
+              <td>{html_escape(item.get('recommended_em'))}</td>
+              <td>{html_escape(item.get('modifier_25_status'))}</td>
+              <td>{render_file_links(paths.get('defense_packet_pdfs', []))}</td>
+              <td>{render_file_links(paths.get('audit_binder_pdfs', []))}</td>
+            </tr>
+            """
+    else:
+        high_risk_rows = "<tr><td colspan='8'>No high or moderate risk encounters found.</td></tr>"
+
+    excluded_rows = ""
+    if excluded:
+        for item in excluded:
+            excluded_rows += f"""
+            <tr>
+              <td>{html_escape(item.get('encounter_id'))}</td>
+              <td>{html_escape(item.get('patient_name'))}</td>
+              <td>{html_escape(item.get('exclusion_reason'))}</td>
+            </tr>
+            """
+    else:
+        excluded_rows = "<tr><td colspan='3'>None</td></tr>"
+
+    html_doc = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Batch Executive Dashboard - {html_escape(dashboard.get('batch_run_id'))}</title>
+<style>
+  body {{
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f4f6f8;
+    color: #1f2933;
+  }}
+  header {{
+    background: #111827;
+    color: white;
+    padding: 28px 36px;
+  }}
+  header h1 {{
+    margin: 0 0 8px 0;
+    font-size: 30px;
+  }}
+  header p {{
+    margin: 4px 0;
+    color: #d1d5db;
+  }}
+  main {{
+    padding: 28px 36px 48px 36px;
+  }}
+  section {{
+    background: white;
+    border-radius: 12px;
+    padding: 22px;
+    margin-bottom: 22px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+  }}
+  h2 {{
+    margin-top: 0;
+    color: #111827;
+    border-bottom: 1px solid #e5e7eb;
+    padding-bottom: 10px;
+  }}
+  .grid {{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+  }}
+  .card {{
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 16px;
+    background: #f9fafb;
+  }}
+  .card-label {{
+    font-size: 13px;
+    color: #6b7280;
+    margin-bottom: 8px;
+  }}
+  .card-value {{
+    font-size: 26px;
+    font-weight: bold;
+    color: #111827;
+  }}
+  .guardrail {{
+    background: #fff7ed;
+    border-left: 5px solid #f97316;
+  }}
+  .two-col {{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 22px;
+  }}
+  .bar-row {{
+    display: grid;
+    grid-template-columns: 100px 1fr 50px;
+    gap: 10px;
+    align-items: center;
+    margin: 10px 0;
+  }}
+  .bar-track {{
+    height: 16px;
+    background: #e5e7eb;
+    border-radius: 999px;
+    overflow: hidden;
+  }}
+  .bar-fill {{
+    height: 100%;
+    background: #2563eb;
+  }}
+  .bar-label {{
+    font-weight: bold;
+  }}
+  .bar-value {{
+    text-align: right;
+  }}
+  table {{
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 12px;
+  }}
+  th, td {{
+    border-bottom: 1px solid #e5e7eb;
+    text-align: left;
+    padding: 10px;
+    vertical-align: top;
+  }}
+  th {{
+    background: #f9fafb;
+    color: #374151;
+  }}
+  a {{
+    color: #2563eb;
+    text-decoration: none;
+  }}
+  a:hover {{
+    text-decoration: underline;
+  }}
+  .muted {{
+    color: #6b7280;
+  }}
+  .pill {{
+    display: inline-block;
+    padding: 4px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: bold;
+    background: #e5e7eb;
+  }}
+  .status-passed {{
+    background: #dcfce7;
+    color: #166534;
+  }}
+  .status-failed {{
+    background: #fee2e2;
+    color: #991b1b;
+  }}
+  .status-unknown {{
+    background: #fef3c7;
+    color: #92400e;
+  }}
+  .file-list {{
+    margin: 4px 0 10px 18px;
+    padding: 0;
+  }}
+  .small {{
+    font-size: 13px;
+  }}
+</style>
+</head>
+<body>
+<header>
+  <h1>Batch Executive Dashboard</h1>
+  <p><strong>Batch Run ID:</strong> {html_escape(dashboard.get('batch_run_id'))}</p>
+  <p><strong>Created:</strong> {html_escape(dashboard.get('created_at'))}</p>
+  <p><strong>Source Manifest:</strong> {html_escape(dashboard.get('source_manifest'))}</p>
+</header>
+
+<main>
+  <section class="guardrail">
+    <h2>Guardrail</h2>
+    <p>PubMed literature may support clinical evidence, medical necessity, and documentation coaching.</p>
+    <p><strong>PubMed literature must not determine CPT coding, ICD coding, E/M level selection, Modifier 25 decisions, or billing decisions.</strong></p>
+  </section>
+
+  <section>
+    <h2>Summary Metrics</h2>
+    <div class="grid">
+      {render_metric_card("Total Encounters", summary.get("total_encounters_in_batch"))}
+      {render_metric_card("Reviewed", summary.get("encounters_reviewed"))}
+      {render_metric_card("Excluded", summary.get("excluded_encounters"))}
+      {render_metric_card("Passed", summary.get("passed"))}
+      {render_metric_card("Failed", summary.get("failed"))}
+      {render_metric_card("Modifier 25 Supported", summary.get("modifier_25_supported_count"))}
+      {render_metric_card("Modifier 25 Unsupported", summary.get("modifier_25_unsupported_count"))}
+      {render_metric_card("Average Documentation Score", summary.get("documentation_score_average"))}
+    </div>
+  </section>
+
+  <section>
+    <h2>Distributions</h2>
+    <div class="two-col">
+      <div>
+        <h3>E/M Distribution</h3>
+        {render_bar_rows(dashboard.get("em_distribution", {}))}
+      </div>
+      <div>
+        <h3>Audit Risk Distribution</h3>
+        {render_bar_rows(dashboard.get("audit_risk_distribution", {}))}
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Excluded Encounters</h2>
+    <table>
+      <thead>
+        <tr><th>Encounter</th><th>Patient</th><th>Reason</th></tr>
+      </thead>
+      <tbody>
+        {excluded_rows}
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Top Documentation Opportunities</h2>
+    <table>
+      <thead>
+        <tr><th>Opportunity</th><th>Count</th></tr>
+      </thead>
+      <tbody>
+        {opportunity_rows}
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Highest-Risk Encounters</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Encounter</th>
+          <th>Patient</th>
+          <th>Risk</th>
+          <th>Documentation</th>
+          <th>Recommended E/M</th>
+          <th>Modifier 25</th>
+          <th>Defense Packet PDFs</th>
+          <th>Audit Binder PDFs</th>
+        </tr>
+      </thead>
+      <tbody>
+        {high_risk_rows}
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>CPT Frequency</h2>
+    {render_frequency_table(dashboard.get("cpt_frequency_table", {}), max_rows=50)}
+  </section>
+
+  <section>
+    <h2>ICD Frequency</h2>
+    {render_frequency_table(dashboard.get("icd_frequency_table", {}), max_rows=50)}
+  </section>
+
+  <section>
+    <h2>Encounter Output Links</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Encounter</th>
+          <th>Patient</th>
+          <th>Status</th>
+          <th>E/M</th>
+          <th>Modifier 25</th>
+          <th>Doc Score</th>
+          <th>Risk</th>
+          <th>Files</th>
+        </tr>
+      </thead>
+      <tbody>
+        {render_encounter_rows(dashboard.get("encounters", []))}
+      </tbody>
+    </table>
+  </section>
+
+  <p class="small muted">Generated locally by AI_PDF_Analyzer.</p>
+</main>
+</body>
+</html>
+"""
+
+    output_path.write_text(html_doc, encoding="utf-8")
+    return output_path
+
+
+def main() -> None:
+    print()
+    print("Batch Executive Dashboard Builder")
+    print("=" * 100)
+
+    arg = sys.argv[1] if len(sys.argv) > 1 else None
+
+    manifest_path = find_manifest_from_arg(arg)
+    run_id = manifest_path.parent.name
+    output_dir = BATCH_DASHBOARDS_DIR / run_id
+
+    print(f"Project Root: {PROJECT_ROOT}")
+    print(f"Manifest:     {manifest_path}")
+    print(f"Run ID:       {run_id}")
+    print()
+
+    dashboard = build_dashboard(manifest_path)
+
+    json_path = write_dashboard_json(dashboard, output_dir)
+    txt_path = write_dashboard_txt(dashboard, output_dir)
+    html_path = write_dashboard_html(dashboard, output_dir)
+
+    summary = dashboard["summary_metrics"]
+
+    print("Dashboard Complete")
+    print("-" * 100)
+    print(f"Total Encounters:    {summary['total_encounters_in_batch']}")
+    print(f"Encounters Reviewed: {summary['encounters_reviewed']}")
+    print(f"Excluded Encounters: {summary['excluded_encounters']}")
+    print(f"Passed:              {summary['passed']}")
+    print(f"Failed:              {summary['failed']}")
+    print(f"Output JSON:         {json_path}")
+    print(f"Output TXT:          {txt_path}")
+    print(f"Output HTML:         {html_path}")
+    print()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,86 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+.env
+.env.*
+
+output/
+logs/
+database/
+pdfs/
+
+input/notes/
+input/provider_ui_notes/
+input/split_encounters/
+
+analytics/provider_feedback/
+analytics/training_dataset/
+analytics/provider_review_documents/
+analytics/rc2_production_evaluation/
+
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+
+# IDE files
+.idea/
+pythonProject/
+.vscode/
+
+# Bundled external tools
+tools/
+
+# Generated analytics
+analytics/provider_feedback_dashboards/
+analytics/*.json
+analytics/*.txt
+analytics/*.html
+
+# Windows shortcuts and temporary backups
+*.lnk
+*.before_repository_audit
+.gitignore.before_repository_audit
+
+# Temporary workflow files
+PASTE_NEWEST_MANIFEST_PATH_HERE.txt
+
+# Python build/cache files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# IDE files
+.idea/
+pythonProject/
+.vscode/
+
+# Bundled external tools
+tools/
+
+# Generated analytics
+analytics/provider_feedback_dashboards/
+analytics/*.json
+analytics/*.txt
+analytics/*.html
+
+# Windows shortcuts and temporary backups
+*.lnk
+*.before_repository_audit
+.gitignore.before_repository_audit
+
+# Temporary workflow files
+PASTE_NEWEST_MANIFEST_PATH_HERE.txt
+
+# Python build/cache files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+
+# Temporary repository audit scans
+potential_secrets_scan.txt
+patient_identifier_scan.txt
